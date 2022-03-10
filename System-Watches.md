@@ -22,6 +22,21 @@ If a service has declared SLA requirements that include one of the monitored sys
 Since the `MeasurableCapability` is a `Watch` (it extends the `PeriodicWatch`), a `ThresholdManager` registers for the notification of out of bound values. For example, if memory utilization goes beyond the declared threshold of 90%, the associated `SLAPolicyHandler `is invoked and it takes action. Based on the 'type' of policy handler you choose will determine if the `SLAPolicyHandler` invokes methods on the Provision Monitor, having it increment, decrement, relocate (or take other action).
 
 Examples of declaring SLAs for system watches follow:
+
 ```groovy
+systemRequirements {
+    utilization id:'CPU', high:0.8
+}
 ```
+This example shows how you can declare that the service will not be allocate to a compute resource whose CPU utilization is greater then 80%. Similar declaration can be made for 'Memory and 'DiskSpace'.
+
+```groovy
+systemRequirements {
+    utilization id:'CPU', high:0.8
+}
+```
+
+This example shows how you can declare that the service will scale up if CPU utilization exceeds 80% (to a max of 3 services), and scale down if CPU utilization drops below 20%.
+
+The upper and lower 'dampeners' are properties that allow the scaling policy handlers to avoid values that oscillate across an upper or lower boundary. In this case, scaling behavior (increment or decrement) will only take place if the threshold condition is still an issue 3 seconds after the threshold has been breached. If the threshold has been cleared (falls back within acceptable range), then the increment or decrement action will not take place.
 
