@@ -1,4 +1,3 @@
-# Overview
 Rio is an open source technology that provides a dynamic framework for developing, deploying and managing distributed systems composed of services.
 
 Rio turns a network of compute resources into a dynamic service, providing a policy based approach for fault detection and recovery, scalability and dynamic deployment. Key to the architecture are a set of dynamic capabilities and reliance on policy-based and SLA mechanisms.
