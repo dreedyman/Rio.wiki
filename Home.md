@@ -18,7 +18,7 @@ Key features include:
    * Maven based artifact resolution
 
 # Tutorials
-## [Service tutorial]()
+## [Service tutorial](https://github.com/dreedyman/Rio/wiki/Service-Tutorial)
 Learn how to create a project, develop and run a service in just a few minutes. 
 
 ## [Service Exec tutorial]()
