@@ -14,7 +14,7 @@ The `serviceExec` element provides the declarative support needed to encapsulate
 
 The OperationalString is also a reflexive entity. This means the OperationalString can include other OperationalStrings, creating a composite (nested) deployment. With this approach a single deployment can include multiple OperationalStrings.
 
-This link will display a context free grammar representation of the Rio DSL, using EBNF to document the Rio DSL syntax. The syntax diagrams below have been generated from the referenced EBNF.
+What follows displays a context free grammar representation of the Rio DSL, using [EBNF](https://en.wikipedia.org/wiki/Extended_Backus–Naur_form) to document the Rio DSL syntax. 
 
 Notation:
 
@@ -28,69 +28,164 @@ Notation:
 | *             | You can optionally append a list of one or more non-terminals. |
 | ;             | Is used to denote the end of each production. |
 
-### Deployment
-![opstring](https://user-images.githubusercontent.com/239597/157752089-11f6da5b-061d-46e3-9785-3b251438fd63.jpg)
+```groovy
+grammar rio_dsl;
 
-#### `opstring_body`
-![opstring_body](https://user-images.githubusercontent.com/239597/157752124-82a4ef49-53be-4949-9f02-471e3154f03b.jpg)
+opstring             : 'deployment' '(' 'name:' name (',' 'debug:' (true | false) )? ')' '{'
+                            opstring_body
+                        '}' ;
 
-![include](https://user-images.githubusercontent.com/239597/157752275-f5c78624-537c-4bbd-8d38-fffc3a23098c.jpg)
+opstring_body       :	  codebase? groups? locators? (artifact | resources)? include? common? service* spring* service_exec* ;
 
-#### Service Discovery
-![groups](https://user-images.githubusercontent.com/239597/157752441-9b5ff760-2e51-4c36-95fd-50d6b322068b.jpg)
+include              : 'include' identifier ;
 
-![locators](https://user-images.githubusercontent.com/239597/157752451-661b913e-273d-4ae4-a45c-271fd32d16b2.jpg)
+groups               : 'groups' name (',' name)* ;
 
-#### Service Instantiation
-![artifact](https://user-images.githubusercontent.com/239597/157752510-945d5a3f-9ba1-41d0-b0a9-afe85c14bf51.jpg)
-![resources]
+locators             : 'locators' (ip_address | host_name) (',' (ip_address | host_name))* ;
 
-![codebase](https://user-images.githubusercontent.com/239597/157752560-d2b7b939-b0f9-432e-801e-2d1312aec766.jpg)
-ttps://user-images.githubusercontent.com/239597/157752534-97b02109-bbd0-40f4-b2f4-d170aaa7a295.jpg)
+service              : 'service' '(' service_header ')' '{'
+                               instantiation_attrs
+                               sla?
+                           '}' ;
 
-![spring](https://user-images.githubusercontent.com/239597/157752640-8d2afd4c-d129-49d7-938a-afa13fe22376.jpg)
-mages.githubusercontent.com/239597/157752602-618416c8-bf75-447f-8c66-07c95be2adb6.jpg)
+spring               : 'spring' '(' service_header',' 'config:'name ')' '{'
+                               instantiation_attrs
+                               sla?
+                           '}' ;
 
-![service_exec](https://user-images.githubusercontent.com/239597/157752675-72d0fadd-8953-4dc1-8feb-8cac355a5563.jpg)
+service_exec         : 'serviceExec' '(' service_header ')' '{'
+                               instantiation_attrs
+                               sla?
+                               execute
+                           '}' ;
+                           
+execute               :	'execute' '(' 'command:' name (',' 'inDirectory:' name ')')?  ('{'
+                                   'environment' '{' property '}'
+                               '}')? ;
+                               
+service_header       : 'name:' name 
+                           (',' 'fork:' (yes | no ))?
+                           (',' 'type:'  (('fixed') | ('dynamic'))  )?
+                           (',' 'jvmArgs:' args )?
+                           (',' 'environment:' args )? ;
 
-![execute](https://user-images.githubusercontent.com/239597/157752725-0c981e68-3f1c-4c3a-a582-24a8c95dacd7.jpg)
+artifact             : 'artifact' (('id:' name) | ('ref:' name))? identifier? ;
 
-![property](https://user-images.githubusercontent.com/239597/157752779-32d86310-da10-4120-a048-1bddee97b077.jpg)
+resources            : 'resources' (('id:' name) | ('ref:' name))? jar? (',' jar)* ;
 
+codebase             : 'codebase' identifier ;
 
-#### `service_header`
-![service_header](https://user-images.githubusercontent.com/239597/157752830-37e45b71-b209-4b7f-995f-f391bff64090.jpg)
+instantiation_attrs  : interfaces? implementation data?  
+                       common?
+                       'maintain' digit
+                       ('comment' identifier)?
+                       maxPerMachine? ;
 
-#### `instantiation_attrs`
-![instantiation_attrs](https://user-images.githubusercontent.com/239597/157752889-811b96f1-c085-491c-8540-8e48806459c1.jpg)
+implementation       : 'implementation' '(' 'class:' class_name ')' '{'
+                               (resources | artifact) 
+                               sharedComponent?
+                           '}' ;
 
-![implementation](https://user-images.githubusercontent.com/239597/157752964-f7a04a0b-a803-477f-8b5a-d4d0d49c72d0.jpg)
+interfaces           : 'interfaces' '{'
+                               'classes' class_name (',' class_name)*
+                               (resources | artifact)
+                           '}' ;
+  
+common               : logging? associations? association? parameters? configuration? system_requirements? cluster? ;
 
-![interfaces](https://user-images.githubusercontent.com/239597/157752988-c2d9643b-3353-4d04-acea-48f55d8b5454.jpg)
+sharedComponent      : 'sharedComponent' '(' 'class:' class_name ')' '{'
+                               (resources | artifact)       
+                           '}' ;
 
-#### `common`
-![common](https://user-images.githubusercontent.com/239597/157753032-f78d34c1-e18c-4ea5-bde8-deba7c201601.jpg)
+associations         : 'associations' '{' association (',' association )* '}' ;
 
-### Service Associations 
-![associations](https://user-images.githubusercontent.com/239597/157753258-4690246a-bf7e-43ac-886e-cada0fa89ece.jpg)
+association          : 'association' '(' 'type:'  (('uses') | ('requires') | ('colocated') | ('opposed') | ('isolated'))  ',' 
+                                         'name:' name (',' 'serviceType:' class_name)? (',' 'property:' name)? ')' ( '{'
+                               association_management                               
+                           '}' )? ;
 
-![association](https://user-images.githubusercontent.com/239597/157753294-6830a46b-2317-4213-8c0d-90017bdc49bb.jpg)
+association_management  : 'management' 'proxy:' class_name (',' proxyType)?  (',' strategy)? (',' inject)? (',' filter)?
+                           (',' serviceDiscoveryTimeout)? ;
 
-#### `association_management`
-![proxyType](https://user-images.githubusercontent.com/239597/157753321-c6377256-ec17-4eb4-bb2b-ed81bd6f3c39.jpg)
+proxyType              :  'proxyType:' (('jdk')|('cglib')) ;
 
-![strategy](https://user-images.githubusercontent.com/239597/157753351-08d2c4f8-c70e-46bc-b3c8-b58489794489.jpg))
+strategy               :  'strategy:' class_name ;
 
-![inject](https://user-images.githubusercontent.com/239597/157753377-f993f829-e76b-4874-8681-a01b0aa2bdd2.jpg)
+inject                 :  'inject:' (('lazy') | ('eager')) ;
 
-![filter](https://user-images.githubusercontent.com/239597/157753403-7b310a6e-b96c-4359-91f1-b5ce0ff54f6b.jpg)
+/* see AssociationMatchFilter javadoc */
+filter                 :  'filter:' class_name ;
+	
+serviceDiscoveryTimeout:	'serviceDiscoveryTimeout:' digit ',' 
+                           'units:' (('milliseconds') | ('seconds') | ('minutes') | ('hours') | ('days') );
 
-![serviceDiscoveryTimeout](https://user-images.githubusercontent.com/239597/157753432-6e902a7f-6ae5-4954-917d-2d4dafc164c0.jpg)
+sla                  : 'sla' '(' 'id:' identifier (',' 'low:' digit)? (',' 'high:' digit )? ')' '{'
+                               sla_policy declarative_monitor?
+                           '}' ;
 
+sla_policy           : 'policy' 'type:' (('scaling') | ('relocation') | ('notify')) (',' 'max:' digit)? ( ',' 'lowerDampener:' digit)? (',' 'upperDampener:' digit)?;  
 
-### Service SLA Behavior
-####`sla_policy`
-#### `declarative_monitor`
+declarative_monitor  :	'monitor' 'name:' name ',' 'property:' name ',' 'period:' digit ;
+                         
+maxPerMachine        : 'maxPerMachine' digit (',' 'type:' (('physical') | ('virtual')) )? ;
+	 
+configuration        : 'configuration' '(' (  'file:' ('classpath:')? name | inline_configuration )? ')' ;
 
+parameters           : 'parameters' '{' parameter parameter* '}' ;
 
+parameter            : 'parameter' 'name:' identifier ',' 'value:' identifier ;
 
+property             : 'property' 'name:' identifier ',' 'value:' identifier ;
+
+logging              : 'logging' '{' logger '}' ;
+
+logger               : 'logger' class_or_package (',' handler_class_name)? ',' (('SEVERE') | ('WARNING') | ('INFO') | ('CONFIG') | 
+                                                      ('FINE') | ('FINER') | ('FINEST') | ('ALL') | ('OFF'))  ;
+
+cluster              : 'cluster' (host_name | wildcard_ip_address) (',' (host_name | wildcard_ip_address))* ;
+
+platformRequirement  : 'platformRequirement' '(' 'name:' name (',' 'type:' class_name)? (',' 'version:' identifier)? ')' ;
+
+system_requirements  : 'systemRequirements' ( 'ref:' name  | ( ( '(' 'id:' name ')' )? '{'
+                              software* platformRequirement* utilization* memory? diskspace? '}' ) )? ;
+
+software             : 'software' '(' 'name:' name (',' 'version:' name)? (',' 'removeOnDestroy:' (true | false) )? (',' 'classpathresource:' (true | false) )? ')'  '{'
+                               install postInstall?                               
+                           '}' ;
+                           
+install             :	'install' 'source:' identifier ',' 'target:' identifier (',' 'unarchive:' (true | false) )? ;                           
+                           
+postInstall         :	 'postInstall' '(' 'removeOnCompletion:' (true | false) ')' '{'
+                                     'execute' 'command:' identifier
+                          '}';                           
+                           
+utilization          :	'utilization:' 'id:' (('CPU') | ('Memory' )) ',' 'high:' digit ( ',' 'low:'digit)?   ;
+
+diskspace            :	'diskspace' ('available:' digit)? ( ','? 'capacity:' digit)? ;
+
+memory               :	'memory' ('available:' digit)? ( ','? 'capacity:' digit)? ;
+
+data                 : 'data' 'source:' identifier ',' 'target:' identifier (',' 'unarchive:' (true | false) )? (',' 'perms:' identifier )? ;
+
+host_name            : string_literal | ('.' string_literal)*  ;
+ip_address           : digit '.' digit '.' digit '.' digit ;
+wildcard_ip_address  : digit '.' ('*'|digit) ( ( '.' ( '*'| digit) )? ( '.'('*'| digit))?)? ;
+handler_class_name   : class_name;
+class_name           : class_or_package ;
+class_or_package     : ID;
+
+inline_configuration : string_literal ;
+args                 : string_literal ;
+
+true 	             : 'true';
+false 	             : 'false';
+yes                  : 'yes' ;
+no                   : 'no' ; 
+
+jar                  : name'.jar' ;	
+identifier           : name ;
+name                 : string_literal ;
+string_literal       : '"'ID'"';
+digit                : ('0'..'9')* ;                        
+ID                   : ('a'..'z'|'A'..'Z'|'_') ('a'..'z'|'A'..'Z'|'0'..'9'|'_')*;
+```
